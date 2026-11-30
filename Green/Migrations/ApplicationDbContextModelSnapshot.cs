@@ -192,17 +192,14 @@ namespace Green.Migrations
                     b.Property<string>("Notes")
                         .HasColumnType("text");
 
-                    b.Property<decimal>("Price")
-                        .HasColumnType("numeric");
-
                     b.Property<DateTime>("ScheduledDate")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<int?>("ServiceId")
-                        .HasColumnType("integer");
-
                     b.Property<int>("Status")
                         .HasColumnType("integer");
+
+                    b.Property<decimal>("TotalCost")
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<int>("VehicleId")
                         .HasColumnType("integer");
@@ -212,8 +209,6 @@ namespace Green.Migrations
                     b.HasIndex("AssignedEmployeeId");
 
                     b.HasIndex("ClientId");
-
-                    b.HasIndex("ServiceId");
 
                     b.HasIndex("VehicleId");
 
@@ -478,10 +473,6 @@ namespace Green.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Green.Models.Service", null)
-                        .WithMany("ServiceRequests")
-                        .HasForeignKey("ServiceId");
-
                     b.HasOne("Green.Models.Vehicle", "Vehicle")
                         .WithMany()
                         .HasForeignKey("VehicleId")
@@ -589,11 +580,6 @@ namespace Green.Migrations
             modelBuilder.Entity("Green.Models.ApplicationUser", b =>
                 {
                     b.Navigation("Vehicles");
-                });
-
-            modelBuilder.Entity("Green.Models.Service", b =>
-                {
-                    b.Navigation("ServiceRequests");
                 });
 
             modelBuilder.Entity("Green.Models.ServiceRequest", b =>

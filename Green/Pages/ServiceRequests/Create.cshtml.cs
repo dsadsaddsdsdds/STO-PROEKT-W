@@ -124,8 +124,7 @@ public class CreateModel : PageModel
         ServiceRequest.Status = RequestStatus.AwaitingApproval;
 
         // Вычисляем итоговую сумму выбранных услуг
-        ServiceRequest.Price = ServiceRequest.Services.Sum(x => x.Price);
-        ServiceRequest.EstimatedCost = ServiceRequest.Price;
+        ServiceRequest.TotalCost = ServiceRequest.Services.Sum(x => x.Price);
 
         _context.ServiceRequests.Add(ServiceRequest);
         await _context.SaveChangesAsync();

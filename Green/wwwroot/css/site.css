@@ -2007,10 +2007,24 @@ p {
   letter-spacing: .16em;
 }
 
-.client-request-page {
+/* Fix for client request page - remove double scrollbars */
+.content-area .client-request-page {
+  height: 100%;
   display: grid;
   gap: 1.25rem;
   color: var(--color-text-primary);
+  overflow: hidden;
+}
+
+/* Allow scrolling only within the content area */
+.content-area:has(.client-request-page) {
+  overflow: hidden;
+}
+
+.client-request-page .client-request-content {
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: 0;
 }
 
 .client-request-heading,
@@ -4164,6 +4178,25 @@ select option {
   background-color: var(--color-primary-dark) !important;
 }
 
+/* Fix for employee order page - remove double scrollbars */
+.content-area .employee-order-page {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.content-area .employee-order-page .container-fluid {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* Ensure content-area doesn't add its own scrollbar when .employee-order-page is inside */
+.content-area:has(.employee-order-page) {
+  overflow: hidden;
+}
+
 .employee-order-page .status-selector {
   border: 2px solid var(--color-border-strong);
   background-color: var(--color-bg-dark);
@@ -4234,6 +4267,33 @@ select option {
 .employee-order-page .task-edit-summary {
   cursor: pointer;
 }
+
+/* Local scroll for the main work area (left column) */
+.employee-order-page .row > .col-lg-8 {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 200px);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.employee-order-page .row > .col-lg-8::-webkit-scrollbar {
+  width: 8px;
+}
+
+.employee-order-page .row > .col-lg-8::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.employee-order-page .row > .col-lg-8::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 4px;
+}
+
+.employee-order-page .row > .col-lg-8::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-muted);
+}
+
 
 .employee-order-page .client-contact-card {
   display: inline-flex;

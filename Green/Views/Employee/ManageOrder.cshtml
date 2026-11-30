@@ -1,7 +1,7 @@
 @model Green.Models.ServiceRequest
 
 @{
-	ViewData["Title"] = $"Заказ #{Model.Id} - {Model.Vehicle?.Make} {Model.Vehicle?.Model}";
+	ViewData["Title"] = $"Заказ #{Model.Id}";
 	var allWork = new List<(string type, object item, bool isCompleted, string title, decimal price, DateTime? date)>();
 	foreach (var service in Model.Services ?? new List<Service>())
 	{
@@ -21,175 +21,705 @@
 	window.currentOrderStatus = @((int)Model.Status);
 </script>
 
-<div class="container-fluid p-4 employee-order-page">
+<style>
+	:root {
+		--primary: #22c55e;
+		--primary-dark: #16a34a;
+		--secondary: #3b82f6;
+		--danger: #ef4444;
+		--warning: #f59e0b;
+		--bg: #0f172a;
+		--bg-secondary: #1e293b;
+		--bg-tertiary: #334155;
+		--text: #f1f5f9;
+		--text-muted: #cbd5e1;
+		--border: #475569;
+	}
+
+	body {
+		background: var(--bg);
+		color: var(--text);
+	}
+
+	.employee-order-page {
+		background: var(--bg);
+		color: var(--text);
+	}
+
+	.work-card {
+		background: var(--bg-secondary);
+		border: 1px solid var(--border);
+		border-radius: 12px;
+		padding: 1rem;
+		margin-bottom: 0.75rem;
+		transition: all 0.3s ease;
+		display: flex;
+		gap: 1rem;
+		align-items: flex-start;
+	}
+
+	.work-card:hover {
+		border-color: var(--primary);
+		background: var(--bg-secondary);
+		box-shadow: 0 0 20px rgba(34, 197, 94, 0.1);
+	}
+
+	.work-card.completed {
+		opacity: 0.7;
+	}
+
+	.work-card.completed .work-title {
+		text-decoration: line-through;
+		color: var(--text-muted);
+	}
+
+	.work-toggle {
+		flex-shrink: 0;
+		width: 48px;
+		height: 48px;
+		border: 2px solid var(--border);
+		border-radius: 50%;
+		background: transparent;
+		color: var(--text);
+		cursor: pointer;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		transition: all 0.3s ease;
+		font-size: 1.25rem;
+	}
+
+	.work-toggle:hover {
+		border-color: var(--primary);
+		color: var(--primary);
+		transform: scale(1.1);
+	}
+
+	.work-toggle.completed {
+		background: var(--primary);
+		border-color: var(--primary);
+		color: var(--bg);
+	}
+
+	.work-info {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.work-title {
+		font-weight: 600;
+		font-size: 0.95rem;
+		margin: 0 0 0.5rem 0;
+		line-height: 1.4;
+	}
+
+	.work-meta {
+		display: flex;
+		gap: 1rem;
+		flex-wrap: wrap;
+		font-size: 0.85rem;
+		color: var(--text-muted);
+		margin-bottom: 0.5rem;
+	}
+
+	.work-meta-item {
+		display: flex;
+		align-items: center;
+		gap: 0.25rem;
+	}
+
+	.work-status {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding: 0.35rem 0.75rem;
+		border-radius: 20px;
+		font-size: 0.8rem;
+		font-weight: 500;
+	}
+
+	.work-status.approved {
+		background: rgba(34, 197, 94, 0.2);
+		color: #86efac;
+	}
+
+	.work-status.pending {
+		background: rgba(245, 158, 11, 0.2);
+		color: #fbbf24;
+	}
+
+	.work-status.rejected {
+		background: rgba(239, 68, 68, 0.2);
+		color: #fca5a5;
+	}
+
+	.work-status.completed {
+		background: rgba(34, 197, 94, 0.2);
+		color: #86efac;
+	}
+
+	.work-actions {
+		display: flex;
+		gap: 0.5rem;
+		flex-shrink: 0;
+	}
+
+	.btn-icon {
+		width: 40px;
+		height: 40px;
+		border: none;
+		border-radius: 8px;
+		background: var(--bg-tertiary);
+		color: var(--text);
+		cursor: pointer;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		transition: all 0.3s ease;
+		font-size: 0.9rem;
+	}
+
+	.btn-icon:hover {
+		background: var(--danger);
+		color: white;
+		transform: translateY(-2px);
+	}
+
+	.btn-icon.info {
+		background: var(--bg-tertiary);
+		color: var(--secondary);
+	}
+
+	.btn-icon.info:hover {
+		background: var(--secondary);
+		color: white;
+	}
+
+	.card-modern {
+		background: var(--bg-secondary);
+		border: 1px solid var(--border);
+		border-radius: 12px;
+		overflow: hidden;
+		margin-bottom: 1.5rem;
+	}
+
+	.card-header-modern {
+		background: var(--bg-tertiary);
+		border-bottom: 1px solid var(--border);
+		padding: 1rem;
+	}
+
+	.card-header-modern h6 {
+		margin: 0;
+		font-weight: 600;
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	.card-body-modern {
+		padding: 1rem;
+	}
+
+	.service-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+		gap: 0.75rem;
+		max-height: 350px;
+		overflow-y: auto;
+	}
+
+	.service-item {
+		background: var(--bg-tertiary);
+		border: 2px solid var(--border);
+		border-radius: 10px;
+		padding: 1rem;
+		cursor: pointer;
+		transition: all 0.3s ease;
+		text-decoration: none;
+		color: var(--text);
+		display: flex;
+		flex-direction: column;
+		justify-content: space-between;
+	}
+
+	.service-item:hover {
+		border-color: var(--primary);
+		background: var(--bg-secondary);
+		transform: translateY(-3px);
+		box-shadow: 0 10px 25px rgba(34, 197, 94, 0.15);
+	}
+
+	.service-item.disabled {
+		opacity: 0.6;
+		cursor: not-allowed;
+	}
+
+	.service-item.disabled:hover {
+		transform: none;
+		border-color: var(--border);
+		background: var(--bg-tertiary);
+		box-shadow: none;
+	}
+
+	.service-name {
+		font-weight: 600;
+		font-size: 0.9rem;
+		margin-bottom: 0.5rem;
+		line-height: 1.3;
+	}
+
+	.service-price {
+		color: var(--primary);
+		font-weight: 700;
+		font-size: 1.1rem;
+		margin-bottom: 0.5rem;
+	}
+
+	.service-status {
+		font-size: 0.75rem;
+		color: var(--primary);
+		display: flex;
+		align-items: center;
+		gap: 0.25rem;
+	}
+
+	.form-control-modern {
+		background: var(--bg-tertiary);
+		border: 1px solid var(--border);
+		color: var(--text);
+		border-radius: 8px;
+		padding: 0.75rem;
+		font-size: 0.9rem;
+	}
+
+	.form-control-modern:focus {
+		background: var(--bg-tertiary);
+		border-color: var(--primary);
+		color: var(--text);
+		box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.1);
+	}
+
+	.btn-modern {
+		border: none;
+		border-radius: 8px;
+		padding: 0.75rem 1.5rem;
+		font-weight: 600;
+		cursor: pointer;
+		transition: all 0.3s ease;
+		font-size: 0.9rem;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	.btn-modern.primary {
+		background: var(--primary);
+		color: var(--bg);
+	}
+
+	.btn-modern.primary:hover {
+		background: var(--primary-dark);
+		transform: translateY(-2px);
+		box-shadow: 0 10px 20px rgba(34, 197, 94, 0.3);
+	}
+
+	.btn-modern.secondary {
+		background: var(--secondary);
+		color: white;
+	}
+
+	.btn-modern.secondary:hover {
+		background: #1d4ed8;
+		transform: translateY(-2px);
+		box-shadow: 0 10px 20px rgba(59, 130, 246, 0.3);
+	}
+
+	.header-info {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		gap: 2rem;
+		margin-bottom: 2rem;
+		padding-bottom: 2rem;
+		border-bottom: 1px solid var(--border);
+	}
+
+	.info-block {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+	}
+
+	.info-label {
+		font-size: 0.85rem;
+		color: var(--text-muted);
+		text-transform: uppercase;
+		letter-spacing: 0.5px;
+	}
+
+	.info-value {
+		font-weight: 600;
+		font-size: 1rem;
+	}
+
+	.status-selector-modern {
+		background: var(--bg-tertiary);
+		border: 1px solid var(--border);
+		color: var(--text);
+		border-radius: 8px;
+		padding: 0.75rem;
+		cursor: pointer;
+	}
+
+	.status-selector-modern:focus {
+		border-color: var(--primary);
+		outline: none;
+	}
+
+	.two-col {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 1rem;
+	}
+</style>
+
+<style media="(max-width: 768px)">
+	.two-col {
+		grid-template-columns: 1fr;
+	}
+
+	.service-grid {
+		grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+	}
+
+	.header-info {
+		grid-template-columns: 1fr;
+		gap: 1rem;
+	}
+
+	.work-card {
+		flex-direction: column;
+	}
+
+	.work-actions {
+		width: 100%;
+		justify-content: flex-end;
+	}
+</style>
+
+<div class="employee-order-page p-4">
 	<!-- HEADER -->
-	<div class="row mb-4">
-		<div class="col-12">
-			<div class="d-flex justify-content-between align-items-start">
-				<div>
-					<h2 class="mb-2">Заказ #@Model.Id</h2>
-					<p class="text-muted mb-1">
-						<strong>Клиент:</strong> @Model.Client?.FullName
-					</p>
-					<p class="text-muted">
-						<strong>Авто:</strong> @Model.Vehicle?.Make @Model.Vehicle?.Model (@Model.Vehicle?.LicensePlate)
-					</p>
-					<div class="client-contact-card mt-3">
-						<span class="client-contact-label">Телефон клиента</span>
-						@if (!string.IsNullOrWhiteSpace(Model.Client?.PhoneNumber))
+	<div class="header-info">
+		<div>
+			<div class="info-block mb-3">
+				<div class="info-label">🚗 Заказ</div>
+				<div class="info-value">#@Model.Id - @Model.Vehicle?.Make @Model.Vehicle?.Model</div>
+			</div>
+			<div class="info-block mb-3">
+				<div class="info-label">👤 Клиент</div>
+				<div class="info-value">@Model.Client?.FullName</div>
+			</div>
+			@if (!string.IsNullOrWhiteSpace(Model.Client?.PhoneNumber))
+			{
+				<div class="info-block">
+					<div class="info-label">📱 Телефон</div>
+					<div class="info-value">
+						<a href="tel:@Model.Client.PhoneNumber" style="color: var(--primary); text-decoration: none;">
+							@Model.Client.PhoneNumber
+						</a>
+					</div>
+				</div>
+			}
+		</div>
+
+		<!-- STATUS UPDATER -->
+		<div>
+			<form asp-controller="Employee" asp-action="UpdateOrder" method="post">
+				@Html.AntiForgeryToken()
+				<input type="hidden" name="id" value="@Model.Id" />
+				<div class="info-block">
+					<div class="info-label">📊 Статус</div>
+					<select name="status" class="status-selector-modern" style="width: 180px;">
+						@if ((int)Model.Status == 1)
 						{
-							<a class="client-contact-phone" href="tel:@Model.Client.PhoneNumber"><i class="bi bi-telephone-fill"></i> @Model.Client.PhoneNumber</a>
-						}
-						else if (!string.IsNullOrWhiteSpace(Model.Client?.Email))
-						{
-							<span class="client-contact-empty">Номер не указан</span>
-							<a class="client-contact-email" href="mailto:@Model.Client.Email">@Model.Client.Email</a>
+							<option value="1" selected>🔧 В работе</option>
+							<option value="2">✅ Выполнен</option>
 						}
 						else
 						{
-							<span class="client-contact-empty">Номер не указан</span>
+							<option value="1">🔧 В работе</option>
+							<option value="2" selected>✅ Выполнен</option>
 						}
-					</div>
+					</select>
 				</div>
-
-				<!-- СТАТУС ЗАКАЗА - БОЛЬШАЯ КНОПКА -->
-				<div class="text-end status-update-panel">
-					<form asp-controller="Employee" asp-action="UpdateOrder" method="post" class="d-inline">
-						@Html.AntiForgeryToken()
-						<input type="hidden" name="id" value="@Model.Id" />
-
-						<div class="mb-2">
-							<label class="form-label small text-muted">Изменить статус заказа</label>
-						</div>
-
-						<div class="d-flex gap-2 status-update-controls">
-							<select name="status" class="form-select form-select-lg fw-bold status-selector">
-								<option value="1">🔧 В работе</option>
-								<option value="2">✅ Выполнен</option>
-							</select>
-							<button type="submit" class="btn btn-success">Обновить статус</button>
-						</div>
-						<small class="text-muted d-block mt-2">После сохранения статус отобразится в списке заказов и в кабинете клиента.</small>
-						<small class="text-muted d-block mt-2">После сохранения статус отобразится в списке заказов и в кабинете клиента.</small>
-					</form>
-				</div>
-			</div>
+				<button type="submit" class="btn-modern primary mt-2">Обновить</button>
+			</form>
 		</div>
 	</div>
 
-	<hr class="my-4">
-
-	<!-- ПРОГРЕСС БАР -->
-	<div class="row mb-4">
-		<div class="col-12">
-			<div class="d-flex justify-content-between align-items-center mb-2">
-				<h5 class="mb-0">Этапы работ</h5>
-				<span class="badge bg-info">@completedWork/@totalWork выполнено</span>
-			</div>
-			<div class="progress order-progress">
-				<div class="progress-bar bg-success" role="progressbar" style="width: @progressPercent%" aria-valuenow="@completedWork" aria-valuemin="0" aria-valuemax="@totalWork">
-					<span class="fw-bold text-white">@progressPercent%</span>
-				</div>
-			</div>
+	<!-- PROGRESS BAR -->
+	<div class="mb-4">
+		<div class="d-flex justify-content-between align-items-center mb-2">
+			<span style="font-size: 0.9rem; color: var(--text-muted);">Прогресс выполнения</span>
+			<span style="font-weight: 600;">@completedWork / @totalWork (@progressPercent%)</span>
+		</div>
+		<div class="progress" style="height: 8px; background: var(--bg-tertiary); border-radius: 10px; overflow: hidden;">
+			<div class="progress-bar" style="background: var(--primary); width: @progressPercent%; transition: width 0.3s ease;"></div>
 		</div>
 	</div>
 
-	<div class="row">
-		<!-- ЛЕВАЯ КОЛОНКА: ЭТАПЫ (ОСНОВНОЕ) -->
-		<div class="col-lg-8 mb-4">
-			<!-- СПИСОК ЭТАПОВ -->
-			<div class="card shadow-sm mb-4">
-				<div class="card-header bg-dark text-white">
-					<h5 class="mb-0">📋 Утвержденные услуги и дополнительные работы</h5>
+	<!-- MAIN CONTENT -->
+	<div class="row g-4">
+		<!-- LEFT COLUMN: WORKS -->
+		<div class="col-lg-7">
+			<!-- APPROVED WORKS -->
+			<div class="card-modern">
+				<div class="card-header-modern">
+					<h6>📋 Утвержденные работы</h6>
 				</div>
-				<div class="card-body p-3">
+				<div class="card-body-modern" style="max-height: 450px; overflow-y: auto;">
 					@if (allWork.Count == 0)
 					{
-						<div class="alert alert-info mb-0">
-							Клиент записался на диагностику. Добавьте работы после осмотра.
+						<div style="text-align: center; padding: 2rem; color: var(--text-muted);">
+							<div style="font-size: 2rem; margin-bottom: 0.5rem;">📭</div>
+							<div>Добавьте работы после осмотра</div>
 						</div>
 					}
 					else
 					{
-						<div class="list-group list-group-flush">
-							@foreach (var work in allWork)
-							{
-								var service = work.type == "service" ? (Service)work.item : null;
-								var task = work.type == "task" ? (ServiceTask)work.item : null;
+						@foreach (var work in allWork)
+						{
+							var service = work.type == "service" ? (Service)work.item : null;
+							var task = work.type == "task" ? (ServiceTask)work.item : null;
 
-								<div class="list-group-item px-0 py-3 border-0 border-bottom d-flex justify-content-between align-items-center">
-									<div class="flex-grow-1">
-										@if (service != null)
-										{
-											<!-- Утвержденная услуга -->
-											<form asp-controller="Employee" asp-action="ToggleService" method="post" class="d-inline">
-												@Html.AntiForgeryToken()
-												<input type="hidden" name="serviceId" value="@service.Id" />
-												<input type="hidden" name="isCompleted" value="false" class="hidden-isCompleted" />
-												<button type="button" class="btn btn-lg task-toggle-btn @(work.isCompleted ? "btn-success" : "btn-outline-success")">
-													<i class="bi @(work.isCompleted ? "bi-check-circle-fill" : "bi-circle")"></i>
-													@(work.isCompleted ? "Выполнено" : "Отметить выполненным")
-												</button>
-											</form>
-											<div class="ms-3 d-inline-block">
-												<h6 class="mb-1 @(work.isCompleted ? "text-muted text-decoration-line-through" : "")">@work.title</h6>
-												<small class="text-muted">💵 @(work.price <= 0 ? "Цена после осмотра" : $"{work.price:N0} ₽") · 📌 Услуга (клиент выбрал)</small>
-											</div>
-										}
-										else if (task != null)
-										{
-							<div class="d-flex align-items-start gap-3 w-100">
-								@if (task.IsApprovedByClient == true)
+							<div class="work-card @(work.isCompleted ? "completed" : "")">
+								<!-- TOGGLE BUTTON -->
+								@if (service != null)
 								{
-									<form asp-action="ToggleTask" method="post" class="d-inline">
+									<form asp-controller="Employee" asp-action="ToggleService" method="post" style="margin: 0;">
+										@Html.AntiForgeryToken()
+										<input type="hidden" name="serviceId" value="@service.Id" />
+										<input type="hidden" name="isCompleted" value="false" class="hidden-isCompleted" />
+										<button type="button" class="work-toggle task-toggle-btn @(work.isCompleted ? "completed" : "")" title="@(work.isCompleted ? "Отметить как невыполненную" : "Отметить как выполненную")">
+											<i class="bi @(work.isCompleted ? "bi-check-circle-fill" : "bi-circle")"></i>
+										</button>
+									</form>
+								}
+								else if (task != null && task.IsApprovedByClient == true)
+								{
+									<form asp-action="ToggleTask" method="post" style="margin: 0;">
 										@Html.AntiForgeryToken()
 										<input type="hidden" name="taskId" value="@task.Id" />
 										<input type="hidden" name="isCompleted" value="false" class="hidden-isCompleted" />
-										<button type="button" class="btn btn-lg task-toggle-btn @(work.isCompleted ? "btn-success" : "btn-outline-success")" aria-label="@(work.isCompleted ? "Отметить работу невыполненной" : "Отметить работу выполненной")">
-													<i class="bi @(work.isCompleted ? "bi-check-circle-fill" : "bi-circle")"></i>
-													@(work.isCompleted ? "Выполнено" : "Отметить выполненным")
+										<button type="button" class="work-toggle task-toggle-btn @(work.isCompleted ? "completed" : "")" title="@(work.isCompleted ? "Отметить как невыполненную" : "Отметить как выполненную")">
+											<i class="bi @(work.isCompleted ? "bi-check-circle-fill" : "bi-circle")"></i>
 										</button>
 									</form>
 								}
 								else
 								{
-									<span class="task-approval-indicator @(task.IsApprovedByClient == false ? "task-rejected" : "task-pending")" title="Работу можно отметить после согласия клиента">
-									<i class="bi @(task.IsApprovedByClient == false ? "bi-x-circle" : "bi-hourglass-split")"></i>
-									</span>
+									<div class="work-toggle" style="border-color: var(--warning); color: var(--warning);">
+										<i class="bi bi-hourglass-split"></i>
+									</div>
 								}
-								<div class="flex-grow-1 min-w-0">
-												<h6 class="mb-1 @(work.isCompleted ? "text-muted text-decoration-line-through" : "")">@work.title</h6>
-											<small class="text-muted">
-												💰 @work.price.ToString("N0") ₽
-												· 📅 @(work.date?.ToLocalTime().ToString("dd.MM.yyyy") ?? "без даты")
-												· @(task.IsApprovedByClient == true ? "Согласовано клиентом" : task.IsApprovedByClient == false ? "Отклонено клиентом" : "Ожидает согласования клиента")
-												</small>
-								@if (task.IsApprovedByClient != true)
-								{
-								<details class="mt-2">
-													<summary class="small text-success task-edit-summary">Редактировать работу</summary>
-												<form asp-controller="Employee" asp-action="UpdateTask" method="post" class="row g-2 mt-1">
-														@Html.AntiForgeryToken()
-														<input type="hidden" name="taskId" value="@task.Id" />
-														<div class="col-12"><input name="title" value="@work.title" class="form-control form-control-sm" required /></div>
-														<div class="col-md-5"><input name="cost" value="@work.price" type="number" min="0" step="0.01" class="form-control form-control-sm" required /></div>
-														<div class="col-md-7"><input name="plannedDate" value="@(work.date?.ToLocalTime().ToString("yyyy-MM-dd"))" type="date" class="form-control form-control-sm" /></div>
-													<div class="col-12"><button class="btn btn-outline-success btn-sm" type="submit">Сохранить изменения</button></div>
-												</form>
-												@if (task.IsApprovedByClient == false)
-												{
-													<form asp-controller="Employee" asp-action="RemoveRejectedTask" method="post" class="mt-2" onsubmit="return confirm('Удалить отклонённую клиентом работу из заказ-наряда?');">
-														@Html.AntiForgeryToken()
-														<input type="hidden" name="taskId" value="@task.Id" />
-														<button type="submit" class="btn btn-outline-danger btn-sm">Удалить отклонённую работу</button>
-													</form>
-												}
-												</details>
-											}
-											</div>
+
+								<!-- INFO -->
+								<div class="work-info">
+									<div class="work-title">@work.title</div>
+									<div class="work-meta">
+										<div class="work-meta-item">
+											<i class="bi bi-currency-dollar"></i>
+											@(work.price <= 0 ? "Цена после осмотра" : $"{work.price:N0} ₽")
+										</div>
+										@if (task != null && work.date.HasValue)
+										{
+											<div class="work-meta-item">
+												<i class="bi bi-calendar-event"></i>
+												@work.date.Value.ToLocalTime().ToString("dd.MM")
 											</div>
 										}
 									</div>
+									@if (task != null)
+									{
+										@if (task.IsApprovedByClient == true)
+										{
+											<span class="work-status approved">
+												<i class="bi bi-check-circle"></i> Согласована
+											</span>
+										}
+										else if (task.IsApprovedByClient == false)
+										{
+											<span class="work-status rejected">
+												<i class="bi bi-x-circle"></i> Отклонена
+											</span>
+										}
+										else
+										{
+											<span class="work-status pending">
+												<i class="bi bi-hourglass-split"></i> На согласовании
+											</span>
+										}
+									}
+									else if (service != null && work.isCompleted)
+									{
+										<span class="work-status completed">
+											<i class="bi bi-check-circle"></i> Выполнена
+										</span>
+									}
+								</div>
+
+								<!-- ACTIONS -->
+								<div class="work-actions">
+									<form asp-controller="Employee" asp-action="@(service != null ? "RemoveService" : "RemoveTask")" method="post" onsubmit="return confirm('Вы уверены? Удалить эту @(service != null ? "услугу" : "работу")?');" style="margin: 0;">
+										@Html.AntiForgeryToken()
+										<input type="hidden" name="@(service != null ? "serviceId" : "taskId")" value="@(service?.Id ?? task?.Id)" />
+										<button type="submit" class="btn-icon" title="Удалить">
+											<i class="bi bi-trash"></i>
+										</button>
+									</form>
+								</div>
+							</div>
+						}
+					}
+				</div>
+			</div>
+
+			<!-- ADD SERVICE FROM CATALOG -->
+			@if (Model.Status is Green.Models.RequestStatus.Planned or Green.Models.RequestStatus.InProgress)
+			{
+				<div class="card-modern">
+					<div class="card-header-modern">
+						<h6>➕ Услуги из прейскуранта</h6>
+					</div>
+					<div class="card-body-modern">
+						@{
+							var availableServices = ViewBag.AvailableServices as List<ServiceCatalog> ?? new();
+							var selectedCatalogIds = Model.SelectedServices.Select(s => s.Id).ToHashSet();
+						}
+						@if (!availableServices.Any())
+						{
+							<div style="text-align: center; color: var(--text-muted); padding: 1rem;">
+								Нет доступных услуг
+							</div>
+						}
+						else
+						{
+							<div class="service-grid">
+								@foreach (var service in availableServices)
+								{
+									var isSelected = selectedCatalogIds.Contains(service.Id);
+									<form asp-controller="Employee" asp-action="AddServiceFromCatalog" method="post" style="margin: 0;">
+										@Html.AntiForgeryToken()
+										<input type="hidden" name="requestId" value="@Model.Id" />
+										<input type="hidden" name="serviceCatalogId" value="@service.Id" />
+										<button type="submit" class="service-item @(isSelected ? "disabled" : "")" @(isSelected ? "disabled" : "")>
+											<div class="service-name">@service.Name</div>
+											<div class="service-price">@service.Price.ToString("N0") ₽</div>
+											@if (isSelected)
+											{
+												<div class="service-status">
+													<i class="bi bi-check-circle-fill"></i> Добавлено
+												</div>
+											}
+										</button>
+									</form>
+								}
+							</div>
+						}
+					</div>
+				</div>
+			}
+
+			<!-- ADD WORK -->
+			@if (Model.Status is Green.Models.RequestStatus.Planned or Green.Models.RequestStatus.InProgress)
+			{
+				<div class="card-modern">
+					<div class="card-header-modern">
+						<h6>➕ Добавить дополнительную работу</h6>
+					</div>
+					<div class="card-body-modern">
+						<form asp-controller="Employee" asp-action="AddTask" method="post">
+							@Html.AntiForgeryToken()
+							<input type="hidden" name="requestId" value="@Model.Id" />
+
+							<div class="mb-3">
+								<label class="form-label" style="color: var(--text-muted); font-size: 0.85rem;">Описание работы</label>
+								<input type="text" name="title" class="form-control-modern w-100" placeholder="Например: замена масла" required />
+							</div>
+
+							<div class="two-col mb-3">
+								<div>
+									<label class="form-label" style="color: var(--text-muted); font-size: 0.85rem;">Стоимость (₽)</label>
+									<input type="number" name="cost" class="form-control-modern w-100" min="0" step="100" placeholder="1000" required />
+								</div>
+								<div>
+									<label class="form-label" style="color: var(--text-muted); font-size: 0.85rem;">Плановая дата</label>
+									<input type="date" name="plannedDate" class="form-control-modern w-100" />
+								</div>
+							</div>
+
+							<button type="submit" class="btn-modern primary w-100">
+								<i class="bi bi-plus-lg"></i> Добавить работу
+							</button>
+						</form>
+					</div>
+				</div>
+			}
+		</div>
+
+		<!-- RIGHT COLUMN: PARAMETERS -->
+		<div class="col-lg-5">
+			<!-- PARAMETERS -->
+			<div class="card-modern">
+				<div class="card-header-modern">
+					<h6>⚙️ Параметры заказа</h6>
+				</div>
+				<div class="card-body-modern">
+					@if (Model.Status is Green.Models.RequestStatus.Planned or Green.Models.RequestStatus.InProgress)
+					{
+						<form asp-controller="Employee" asp-action="UpdateOrderDetails" method="post">
+							@Html.AntiForgeryToken()
+							<input type="hidden" name="id" value="@Model.Id" />
+
+							<div class="mb-3">
+								<label class="form-label" style="color: var(--text-muted); font-size: 0.85rem;">Стоимость заказа-наряда</label>
+								<div class="form-control-modern" style="background: var(--bg-tertiary); color: var(--primary); font-weight: 600;">
+									@Model.TotalCost.ToString("N0") ₽
+								</div>
+								<small style="color: var(--text-muted);">Рассчитывается автоматически</small>
+							</div>
+
+							<div class="mb-3">
+								<label class="form-label" style="color: var(--text-muted); font-size: 0.85rem;">Ориентировочное время</label>
+								<input type="text" name="estimatedTime" class="form-control-modern w-100" value="@Model.EstimatedTime" placeholder="Например: 2 часа" />
+							</div>
+
+							<div class="mb-3">
+								<label class="form-label" style="color: var(--text-muted); font-size: 0.85rem;">Комментарий для клиента</label>
+								<textarea name="masterComment" class="form-control-modern w-100" rows="5" placeholder="Что важно знать клиенту о работах...">@Model.MasterComment</textarea>
+							</div>
+
+							<button type="submit" class="btn-modern primary w-100">
+								<i class="bi bi-floppy"></i> Сохранить
+							</button>
+						</form>
+					}
+					else
+					{
+						<div style="display: flex; flex-direction: column; gap: 1rem;">
+							<div class="info-block">
+								<div class="info-label">💰 Стоимость</div>
+								<div class="info-value" style="color: var(--primary); font-size: 1.3rem;">@Model.TotalCost.ToString("N0") ₽</div>
+							</div>
+							<div class="info-block">
+								<div class="info-label">⏱️ Время</div>
+								<div class="info-value">@Model.EstimatedTime</div>
+							</div>
+							@if (!string.IsNullOrWhiteSpace(Model.MasterComment))
+							{
+								<div class="info-block">
+									<div class="info-label">💬 Комментарий</div>
+									<div class="info-value" style="font-size: 0.95rem;">@Model.MasterComment</div>
 								</div>
 							}
 						</div>
@@ -197,109 +727,23 @@
 				</div>
 			</div>
 
-			<!-- ФОРМА ДОБАВЛЕНИЯ ЭТАПА -->
-			@if (Model.Status is Green.Models.RequestStatus.Planned or Green.Models.RequestStatus.InProgress)
-			{
-			<div class="card shadow-sm">
-				<div class="card-header bg-primary text-white">
-										<h5 class="mb-0">Предложить дополнительную работу</h5>
+			<!-- INFO CARD -->
+			<div class="card-modern">
+				<div class="card-header-modern">
+					<h6>ℹ️ Информация</h6>
 				</div>
-				<div class="card-body">
-								<p class="text-muted small">Дополнительная работа появится в заказе после согласования клиентом.</p>
-					<form asp-controller="Employee" asp-action="AddTask" method="post">
-						@Html.AntiForgeryToken()
-						<input type="hidden" name="requestId" value="@Model.Id" />
-
-						<div class="row g-3">
-							<div class="col-12 col-md-6">
-								<label class="form-label">Название работы</label>
-								<input type="text" name="title" class="form-control form-control-lg" 
-									placeholder="Например: Замена масла" required />
-							</div>
-
-							<div class="col-12 col-md-3">
-								<label class="form-label">Цена (₽)</label>
-								<input type="number" name="cost" class="form-control form-control-lg" 
-									placeholder="0.00" min="0" step="0.01" required />
-							</div>
-
-							<div class="col-12 col-md-3">
-								<label class="form-label">Дата</label>
-								<input type="date" name="plannedDate" class="form-control form-control-lg" 
-									min="@DateTime.Today.ToString("yyyy-MM-dd")" />
-							</div>
-
-							<div class="col-12">
-								<button type="submit" class="btn btn-primary btn-lg w-100">
-									➕ Добавить этап
-								</button>
-							</div>
-						</div>
-					</form>
-				</div>
-			</div>
-			}
-		</div>
-
-		<!-- ПРАВАЯ КОЛОНКА: ПАРАМЕТРЫ ЗАКАЗА -->
-		<div class="col-lg-4">
-			<div class="card shadow-sm mb-4">
-				<div class="card-header bg-success text-white">
-					<h5 class="mb-0">⚙️ Параметры</h5>
-				</div>
-				<div class="card-body">
-					@if (Model.Status is Green.Models.RequestStatus.Planned or Green.Models.RequestStatus.InProgress)
-					{
-					<form asp-controller="Employee" asp-action="UpdateOrderDetails" method="post">
-						@Html.AntiForgeryToken()
-						<input type="hidden" name="id" value="@Model.Id" />
-
-						<div class="mb-4">
-							<label class="form-label fw-bold">Стоимость заказ-наряда</label>
-							<div class="form-control form-control-lg">@Model.TotalCost.ToString("N0") ₽</div>
-							<small class="text-muted d-block mt-2">Рассчитывается автоматически по услугам и добавленным работам.</small>
-						</div>
-
-						<div class="mb-4">
-							<label class="form-label fw-bold">Ориентировочное время</label>
-							<input type="text" name="estimatedTime" class="form-control form-control-lg" 
-								value="@Model.EstimatedTime" placeholder="Например: 2 часа" />
-						</div>
-
-						<div class="mb-4">
-							<label class="form-label fw-bold">Комментарий для клиента</label>
-							<textarea name="masterComment" class="form-control" rows="5" 
-								placeholder="Что важно знать клиенту о работах...">@Model.MasterComment</textarea>
-						</div>
-
-						<button type="submit" class="btn btn-success btn-lg w-100">
-							💾 Сохранить
-						</button>
-					</form>
-					}
-				</div>
-			</div>
-
-			<!-- ИНФОРМАЦИЯ О ЗАКАЗЕ -->
-			<div class="card shadow-sm">
-				<div class="card-header bg-info text-white">
-					<h5 class="mb-0">ℹ️ Информация</h5>
-				</div>
-				<div class="card-body small">
-					<div class="mb-3">
-						<span class="text-muted">Дата создания:</span>
-						<br />
-						<strong>@Model.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</strong>
+				<div class="card-body-modern">
+					<div class="info-block mb-3">
+						<div class="info-label">📅 Дата создания</div>
+						<div class="info-value">@Model.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</div>
 					</div>
-					<div class="mb-3">
-						<span class="text-muted">Назначено сотруднику:</span>
-						<br />
-						<strong>@(Model.AssignedEmployee == null ? "Не назначено" : string.IsNullOrWhiteSpace(Model.AssignedEmployee.FullName) ? Model.AssignedEmployee.Email ?? Model.AssignedEmployee.UserName : Model.AssignedEmployee.FullName)</strong>
+					<div class="info-block mb-3">
+						<div class="info-label">👨‍🔧 Мастер</div>
+						<div class="info-value">@(Model.AssignedEmployee?.FullName ?? Model.AssignedEmployee?.Email ?? "—")</div>
 					</div>
-					<div>
-						<span class="text-muted">ID заказа:</span>
-						<br />
-						<strong>#@Model.Id</strong>
+					<div class="info-block">
+						<div class="info-label">🔑 ID заказа</div>
+						<div class="info-value">#@Model.Id</div>
 					</div>
 				</div>
 			</div>
@@ -308,26 +752,23 @@
 </div>
 
 <script>
-document.querySelectorAll('.task-toggle-btn').forEach(btn => {
-	btn.addEventListener('click', function (e) {
-		e.preventDefault();
-		const form = this.closest('form');
-		if (form) {
-			const isCurrentlyCompleted = this.classList.contains('btn-success');
-			const hiddenField = form.querySelector('.hidden-isCompleted');
-			if (hiddenField) {
-				// Если сейчас отмечено, то при клике делаем неотмеченным (false)
-				// Если не отмечено, то при клике делаем отмеченным (true)
-				hiddenField.value = isCurrentlyCompleted ? 'false' : 'true';
+	document.querySelectorAll('.task-toggle-btn').forEach(btn => {
+		btn.addEventListener('click', function (e) {
+			e.preventDefault();
+			const form = this.closest('form');
+			if (form) {
+				const isCurrentlyCompleted = this.classList.contains('completed');
+				const hiddenField = form.querySelector('.hidden-isCompleted');
+				if (hiddenField) {
+					hiddenField.value = isCurrentlyCompleted ? 'false' : 'true';
+				}
+				form.submit();
 			}
-			form.submit();
-		}
+		});
 	});
-});
 
-// Установить правильное значение при загрузке страницы
-const statusSelector = document.querySelector('.status-selector');
-if (statusSelector && ['1', '2'].includes('@((int)Model.Status)')) {
-	statusSelector.value = '@((int)Model.Status)';
-}
+	const statusSelector = document.querySelector('.status-selector-modern');
+	if (statusSelector && ['1', '2'].includes('@((int)Model.Status)')) {
+		statusSelector.value = '@((int)Model.Status)';
+	}
 </script>

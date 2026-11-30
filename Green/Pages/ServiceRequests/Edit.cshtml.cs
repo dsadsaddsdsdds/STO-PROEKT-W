@@ -130,8 +130,7 @@ public class EditModel : PageModel
             existing.SelectedServices.Add(catalogService);
         }
 
-        existing.Price = (existing.Services?.Sum(s => s.Price) ?? 0) + (existing.Tasks?.Sum(t => t.Cost) ?? 0);
-        existing.EstimatedCost = existing.Price;
+        existing.TotalCost = (existing.Services?.Sum(s => s.Price) ?? 0) + (existing.Tasks?.Sum(t => t.Cost) ?? 0);
 
         try
         {

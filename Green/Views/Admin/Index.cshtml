@@ -1,10 +1,30 @@
-@using Green.Infrastructure
+﻿@using Green.Infrastructure
 @using Green.Models
 @model AdminDashboardViewModel
 
 @{
 	ViewData["Title"] = "Панель админа";
 }
+<style>
+	.nav-tabs-wrapper {
+		overflow-x: auto;
+		overflow-y: hidden;
+		-webkit-overflow-scrolling: touch;
+		border-bottom: 1px solid #dee2e6;
+	}
+	.nav-tabs-wrapper .nav-tabs {
+		border-bottom: none;
+		flex-wrap: nowrap;
+		min-width: 100%;
+		margin-bottom: 0;
+	}
+	.nav-tabs-wrapper .nav-tabs .nav-item {
+		flex-shrink: 0;
+	}
+	.nav-tabs-wrapper .nav-link {
+		white-space: nowrap;
+	}
+</style>
 <div class="page-heading">
 	<div>
 		<span class="eyebrow">АДМИНИСТРАТОР</span>
@@ -167,3 +187,36 @@
 		</div>
 	</div>
 </div>
+
+<script>
+function loadServicesForOrder(orderId) {
+	const container = document.getElementById('servicesContainer');
+	
+	if (!orderId) {
+		container.innerHTML = '';
+		return;
+	}
+
+	fetch(`/Admin/GetOrderServices?orderId=${orderId}`)
+		.then(r => r.text())
+		.then(html => {
+			container.innerHTML = html;
+		})
+		.catch(err => {
+			container.innerHTML = `<div class="alert alert-danger">Ошибка загрузки услуг: ${err}</div>`;
+		});
+}
+
+function addServiceToOrder(orderId, serviceCatalogId) {
+	const form = document.createElement('form');
+	form.method = 'POST';
+	form.action = '/Admin/AddServiceFromCatalogToOrder';
+	form.innerHTML = `
+		<input type="hidden" name="requestId" value="${orderId}" />
+		<input type="hidden" name="serviceCatalogId" value="${serviceCatalogId}" />
+	`;
+	document.body.appendChild(form);
+	form.submit();
+	document.body.removeChild(form);
+}
+</script>

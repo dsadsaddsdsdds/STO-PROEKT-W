@@ -187,7 +187,7 @@ public class ClientController : Controller
                 });
             }
 
-            serviceRequest.Price = serviceRequest.Services.Sum(s => s.Price);
+            serviceRequest.TotalCost = serviceRequest.Services.Sum(s => s.Price);
 
             _context.ServiceRequests.Add(serviceRequest);
             await _context.SaveChangesAsync();

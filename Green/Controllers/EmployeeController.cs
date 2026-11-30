@@ -88,6 +88,12 @@ namespace Green.Controllers
                 .FirstOrDefaultAsync(r => r.Id == id && r.AssignedEmployeeId == employee.Id);
             if (request == null) return NotFound();
 
+            var availableServices = await _context.ServiceCatalogs
+                .Where(s => s.IsActive)
+                .OrderBy(s => s.Name)
+                .ToListAsync();
+            ViewBag.AvailableServices = availableServices;
+
             return View(request);
         }
 
@@ -123,6 +129,52 @@ namespace Green.Controllers
             RecalculateOrderPrice(request);
             await _context.SaveChangesAsync();
             TempData["Success"] = "Дополнительная работа отправлена клиенту на согласование.";
+            return RedirectToAction(nameof(ManageOrder), new { id = requestId });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AddServiceFromCatalog(int requestId, int serviceCatalogId)
+        {
+            var request = await GetEmployeeRequestAsync(requestId);
+            if (request == null) return NotFound();
+            if (!CanEditWork(request))
+            {
+                TempData["Error"] = "Добавлять услуги можно только в открытый заказ-наряд.";
+                return RedirectToAction(nameof(ManageOrder), new { id = requestId });
+            }
+
+            var catalogService = await _context.ServiceCatalogs.FirstOrDefaultAsync(s => s.Id == serviceCatalogId && s.IsActive);
+            if (catalogService == null)
+            {
+                TempData["Error"] = "Услуга не найдена в прейскуранте.";
+                return RedirectToAction(nameof(ManageOrder), new { id = requestId });
+            }
+
+            // Проверяем что эта услуга ещё не добавлена
+            var existingService = request.Services.FirstOrDefault(s => s.ServiceCatalogId == serviceCatalogId);
+            if (existingService != null)
+            {
+                TempData["Warning"] = "Эта услуга уже добавлена в заказ.";
+                return RedirectToAction(nameof(ManageOrder), new { id = requestId });
+            }
+
+            // Создаём снимок услуги с текущей ценой из каталога
+            var service = new Service
+            {
+                Name = catalogService.Name,
+                Price = catalogService.Price,
+                IsCompleted = false,
+                ServiceCatalogId = catalogService.Id,
+                ServiceRequestId = requestId
+            };
+
+            request.Services.Add(service);
+            request.SelectedServices.Add(catalogService);
+            UpdateOrderStatus(request);
+            RecalculateOrderPrice(request);
+            await _context.SaveChangesAsync();
+            TempData["Success"] = $"Услуга '{catalogService.Name}' добавлена в заказ.";
             return RedirectToAction(nameof(ManageOrder), new { id = requestId });
         }
 
@@ -287,8 +339,9 @@ namespace Green.Controllers
 
         private static void RecalculateOrderPrice(ServiceRequest request)
         {
-            request.Price = request.Services.Sum(service => service.Price) + request.Tasks.Where(task => task.IsApprovedByClient != false).Sum(task => task.Cost);
-            request.EstimatedCost = request.Price;
+            // Пересчитываем общую стоимость: услуги + согласованные работы
+            request.TotalCost = request.Services.Sum(s => s.Price) + 
+                                request.Tasks.Where(t => t.IsApprovedByClient == true).Sum(t => t.Cost);
         }
 
         private async Task<ServiceRequest?> GetEmployeeRequestAsync(int id)
@@ -384,6 +437,70 @@ namespace Green.Controllers
 
             TempData["Success"] = $"Заметка к заказу №{requestId} успешно добавлена!";
             return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RemoveService(int serviceId)
+        {
+            var employee = await _userManager.GetUserAsync(User);
+            if (employee == null) return Challenge();
+
+            var service = await _context.Services
+                .Include(s => s.ServiceRequest)
+                .ThenInclude(request => request!.Services)
+                .Include(s => s.ServiceRequest)
+                .ThenInclude(request => request!.Tasks)
+                .FirstOrDefaultAsync(s => s.Id == serviceId && s.ServiceRequest!.AssignedEmployeeId == employee.Id);
+
+            if (service == null) return NotFound();
+            if (service.ServiceRequest?.Status is not (RequestStatus.Planned or RequestStatus.InProgress))
+            {
+                TempData["Error"] = "Удалить услугу можно только из открытого заказа-наряда.";
+                return RedirectToAction(nameof(ManageOrder), new { id = service.ServiceRequestId });
+            }
+
+            var requestId = service.ServiceRequestId;
+            var request = service.ServiceRequest!;
+
+            _context.Services.Remove(service);
+            RecalculateOrderPrice(request);
+            await _context.SaveChangesAsync();
+
+            TempData["Success"] = "Услуга удалена из заказа.";
+            return RedirectToAction(nameof(ManageOrder), new { id = requestId });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RemoveTask(int taskId)
+        {
+            var employee = await _userManager.GetUserAsync(User);
+            if (employee == null) return Challenge();
+
+            var task = await _context.ServiceTasks
+                .Include(t => t.ServiceRequest)
+                .ThenInclude(request => request!.Services)
+                .Include(t => t.ServiceRequest)
+                .ThenInclude(request => request!.Tasks)
+                .FirstOrDefaultAsync(t => t.Id == taskId && t.ServiceRequest!.AssignedEmployeeId == employee.Id);
+
+            if (task == null) return NotFound();
+            if (task.ServiceRequest?.Status is not (RequestStatus.Planned or RequestStatus.InProgress))
+            {
+                TempData["Error"] = "Удалить работу можно только из открытого заказа-наряда.";
+                return RedirectToAction(nameof(ManageOrder), new { id = task.ServiceRequestId });
+            }
+
+            var requestId = task.ServiceRequestId;
+            var request = task.ServiceRequest!;
+
+            _context.ServiceTasks.Remove(task);
+            RecalculateOrderPrice(request);
+            await _context.SaveChangesAsync();
+
+            TempData["Success"] = "Работа удалена из заказа.";
+            return RedirectToAction(nameof(ManageOrder), new { id = requestId });
         }
     }
 }

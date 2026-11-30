@@ -37,15 +37,13 @@ namespace Green.Models
 
         public DateTime ScheduledDate { get; set; } = DateTime.UtcNow;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-        // Добавьте это свойство в модель ServiceRequest:
+        
         public List<ServiceCatalog> SelectedServices { get; set; } = new();
-
-        public decimal Price { get; set; }
-
         public List<Service> Services { get; set; } = new();
 
-        [NotMapped]
-        public decimal TotalCost => Services.Sum(s => s.Price) + Tasks.Sum(t => t.Cost);
+        // Сохраняемое в БД поле общей стоимости (обновляется после изменения услуг/работ)
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal TotalCost { get; set; } = 0;
     }
 
     public enum RequestStatus

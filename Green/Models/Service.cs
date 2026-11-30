@@ -24,13 +24,12 @@ namespace Green.Models
         // Флаг выполнения конкретной услуги
         public bool IsCompleted { get; set; } = false;
 
-        // Навигационное свойство для связи с заказ-нарядами
-        public virtual ICollection<ServiceRequest> ServiceRequests { get; set; } = new List<ServiceRequest>();
-
+        // Связь One-to-Many: один заказ → много услуг
         public int ServiceRequestId { get; set; }
         [ForeignKey("ServiceRequestId")]
         public ServiceRequest? ServiceRequest { get; set; }
 
+        // Ссылка на оригинальную услугу из каталога (может быть удалена)
         public int ServiceCatalogId { get; set; }
         [ForeignKey("ServiceCatalogId")]
         public ServiceCatalog? ServiceCatalog { get; set; }
