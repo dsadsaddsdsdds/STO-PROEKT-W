@@ -28,7 +28,11 @@ Directory.CreateDirectory(dataDirectory);
 
 // Полный путь к файлу базы
 var dbPath = Path.Combine(dataDirectory, "GreenGarageDb.db");
-
+Console.WriteLine($"CONTENT ROOT: {builder.Environment.ContentRootPath}");
+Console.WriteLine($"SQLITE DATA DIR: {dataDirectory}");
+Console.WriteLine($"SQLITE FULL PATH: {dbPath}");
+Console.WriteLine($"DIRECTORY EXISTS: {Directory.Exists(dataDirectory)}");
+Console.WriteLine($"DIRECTORY WRITABLE: {CanWriteToDirectory(dataDirectory)}");
 // Строка подключения
 var connectionString = $"Data Source={dbPath}";
 
@@ -140,5 +144,18 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}");
 
 app.MapRazorPages();
-
+static bool CanWriteToDirectory(string path)
+{
+    try
+    {
+        var testFile = Path.Combine(path, "write_test.tmp");
+        File.WriteAllText(testFile, "test");
+        File.Delete(testFile);
+        return true;
+    }
+    catch
+    {
+        return false;
+    }
+}
 app.Run();
