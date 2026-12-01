@@ -82,9 +82,11 @@ namespace Green.Controllers
             var request = await _context.ServiceRequests
                 .Include(r => r.Vehicle)
                 .Include(r => r.Client)
+                .Include(r => r.AssignedEmployee)
                 .Include(r => r.Tasks)
                 .Include(r => r.Services)
                 .Include(r => r.SelectedServices)
+                .AsNoTracking()
                 .FirstOrDefaultAsync(r => r.Id == id && r.AssignedEmployeeId == employee.Id);
             if (request == null) return NotFound();
 
@@ -339,7 +341,7 @@ namespace Green.Controllers
 
         private static void RecalculateOrderPrice(ServiceRequest request)
         {
-            // Пересчитываем общую стоимость: услуги + согласованные работы
+            // Пересчитываем общую стоимость: все услуги + только одобренные работы
             request.TotalCost = request.Services.Sum(s => s.Price) + 
                                 request.Tasks.Where(t => t.IsApprovedByClient == true).Sum(t => t.Cost);
         }
@@ -351,6 +353,7 @@ namespace Green.Controllers
             return await _context.ServiceRequests
                 .Include(r => r.Services)
                 .Include(r => r.Tasks)
+                .Include(r => r.SelectedServices)
                 .FirstOrDefaultAsync(r => r.Id == id && r.AssignedEmployeeId == employee.Id);
         }
 
@@ -451,6 +454,8 @@ namespace Green.Controllers
                 .ThenInclude(request => request!.Services)
                 .Include(s => s.ServiceRequest)
                 .ThenInclude(request => request!.Tasks)
+                .Include(s => s.ServiceRequest)
+                .ThenInclude(request => request!.SelectedServices)
                 .FirstOrDefaultAsync(s => s.Id == serviceId && s.ServiceRequest!.AssignedEmployeeId == employee.Id);
 
             if (service == null) return NotFound();
@@ -462,8 +467,25 @@ namespace Green.Controllers
 
             var requestId = service.ServiceRequestId;
             var request = service.ServiceRequest!;
+            var catalogId = service.ServiceCatalogId;
 
+            // Удаляем саму услугу из БД
             _context.Services.Remove(service);
+
+            // Также удаляем из коллекции ServiceRequest.Services (важно для пересчёта)
+            request.Services.Remove(service);
+
+            // Удаляем из SelectedServices если она там есть
+            if (catalogId > 0)
+            {
+                var selectedService = request.SelectedServices.FirstOrDefault(s => s.Id == catalogId);
+                if (selectedService != null)
+                {
+                    request.SelectedServices.Remove(selectedService);
+                    _context.Entry(request).Collection(r => r.SelectedServices).IsModified = true;
+                }
+            }
+
             RecalculateOrderPrice(request);
             await _context.SaveChangesAsync();
 

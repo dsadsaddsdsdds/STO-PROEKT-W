@@ -58,4 +58,52 @@ public class DetailsModel : PageModel
 
         return Page();
     }
+
+    public async Task<IActionResult> OnPostApproveTaskAsync(int taskId)
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user == null) return Challenge();
+
+        var task = await _context.ServiceTasks
+            .Include(t => t.ServiceRequest)
+            .FirstOrDefaultAsync(t => t.Id == taskId);
+
+        if (task == null) return NotFound();
+
+        // Только клиент может одобрять
+        if (!User.IsInRole("Admin") && task.ServiceRequest!.ClientId != user.Id)
+            return Forbid();
+
+        task.IsApprovedByClient = true;
+        task.ServiceRequest!.TotalCost = (task.ServiceRequest!.Services?.Sum(s => s.Price) ?? 0) + 
+                                         (task.ServiceRequest!.Tasks?.Where(t => t.IsApprovedByClient == true).Sum(t => t.Cost) ?? 0);
+
+        await _context.SaveChangesAsync();
+        TempData["Success"] = $"Работа '{task.Title}' одобрена.";
+        return RedirectToPage(new { id = task.ServiceRequestId });
+    }
+
+    public async Task<IActionResult> OnPostRejectTaskAsync(int taskId)
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user == null) return Challenge();
+
+        var task = await _context.ServiceTasks
+            .Include(t => t.ServiceRequest)
+            .FirstOrDefaultAsync(t => t.Id == taskId);
+
+        if (task == null) return NotFound();
+
+        // Только клиент может отклонять
+        if (!User.IsInRole("Admin") && task.ServiceRequest!.ClientId != user.Id)
+            return Forbid();
+
+        task.IsApprovedByClient = false;
+        task.ServiceRequest!.TotalCost = (task.ServiceRequest!.Services?.Sum(s => s.Price) ?? 0) + 
+                                         (task.ServiceRequest!.Tasks?.Where(t => t.IsApprovedByClient == true).Sum(t => t.Cost) ?? 0);
+
+        await _context.SaveChangesAsync();
+        TempData["Success"] = $"Работа '{task.Title}' отклонена.";
+        return RedirectToPage(new { id = task.ServiceRequestId });
+    }
 }

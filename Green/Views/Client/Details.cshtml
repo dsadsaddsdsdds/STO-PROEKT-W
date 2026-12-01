@@ -87,23 +87,6 @@
                             <div class="list-group-item bg-transparent text-light border-secondary d-flex align-items-center justify-content-between flex-wrap gap-2">
                                 <span><i class="bi @(task.IsCompleted ? "bi-check-circle text-success" : "bi-circle text-muted") me-2"></i>@task.Title</span>
                                 <span>@(task.IsCompleted ? "Выполнено" : task.IsApprovedByClient == true ? "Согласовано" : task.IsApprovedByClient == false ? "Отклонено" : "Ожидает решения") · @task.Cost.ToString("N0") ₽</span>
-                                @if (task.IsApprovedByClient == null && Model.Status is Green.Models.RequestStatus.Planned or Green.Models.RequestStatus.InProgress)
-                                {
-                                    <div class="d-flex gap-2">
-                                        <form asp-action="ReviewAdditionalWork" method="post">
-                                            @Html.AntiForgeryToken()
-                                            <input type="hidden" name="taskId" value="@task.Id" />
-                                            <input type="hidden" name="approve" value="true" />
-                                            <button type="submit" class="btn btn-sm btn-success">Согласовать</button>
-                                        </form>
-                                        <form asp-action="ReviewAdditionalWork" method="post">
-                                            @Html.AntiForgeryToken()
-                                            <input type="hidden" name="taskId" value="@task.Id" />
-                                            <input type="hidden" name="approve" value="false" />
-                                            <button type="submit" class="btn btn-sm btn-outline-danger">Отклонить</button>
-                                        </form>
-                                    </div>
-                                }
                             </div>
                         }
                     </div>

@@ -122,7 +122,7 @@
 									<th>Клиент</th>
 									<th>Автомобиль</th>
 									<th>Услуги</th>
-										<th>Мастер</th>
+									<th>Мастер</th>
 									<th>Статус</th>
 									<th>Дата приёма</th>
 									<th>Действие</th>
@@ -151,7 +151,7 @@
 												<small>@string.Join(", ", request.SelectedServices.Select(s => s.Name))</small>
 											}
 										</td>
-						<td>@(request.AssignedEmployee == null ? "Не назначен" : string.IsNullOrWhiteSpace(request.AssignedEmployee.FullName) ? request.AssignedEmployee.Email ?? request.AssignedEmployee.UserName : request.AssignedEmployee.FullName)</td>
+										<td>@(request.AssignedEmployee == null ? "Не назначен" : string.IsNullOrWhiteSpace(request.AssignedEmployee.FullName) ? request.AssignedEmployee.Email ?? request.AssignedEmployee.UserName : request.AssignedEmployee.FullName)</td>
 										<td>
 											<span class="badge badge-@statusColor">@request.Status.GetRussianName()</span>
 										</td>

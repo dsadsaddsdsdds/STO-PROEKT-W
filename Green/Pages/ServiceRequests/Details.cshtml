@@ -78,7 +78,7 @@
 					{
 						<div class="client-work-item">
 							<span class="client-work-state @(task.IsCompleted ? "is-completed" : task.IsApprovedByClient == false ? "is-rejected" : "is-pending")"><i class="bi @(task.IsCompleted ? "bi-check-lg" : task.IsApprovedByClient == false ? "bi-x-lg" : "bi-hourglass-split")"></i></span>
-							<div class="client-work-info"><strong>@task.Title</strong><small>@(task.IsApprovedByClient == true ? task.IsCompleted ? "Согласована и выполнена" : "Согласована · ожидает выполнения" : task.IsApprovedByClient == false ? "Отклонена клиентом" : "Ожидает согласования")</small></div>
+							<div class="client-work-info"><strong>@task.Title</strong><small>@(task.IsApprovedByClient == true ? task.IsCompleted ? "Согласована и выполнена" : "Согласована · ожидает выполнения" : task.IsApprovedByClient == false ? "Отклонена" : "Ожидает выполнения")</small></div>
 							<span class="client-work-price">@task.Cost.ToString("N0") ₽</span>
 						</div>
 					}
@@ -88,7 +88,98 @@
 					}
 				</div>
 			</section>
-		</div>
+
+			@{
+				var pendingTasks = Model.ServiceRequest?.Tasks?.Where(t => t.IsApprovedByClient == null).ToList() ?? new List<Green.Models.ServiceTask>();
+			}
+				@if (pendingTasks.Any())
+				{
+					<section class="client-request-card">
+						<div class="client-request-section-heading"><span class="client-request-section-icon"><i class="bi bi-check-circle"></i></span><div><h2>Согласование дополнительных работ</h2><p>Одобрите предложенные мастером дополнительные работы</p></div></div>
+						<div class="client-work-list">
+							@foreach (var task in pendingTasks)
+							{
+								<div class="client-work-item" id="task-@task.Id">
+									<div class="client-work-info"><strong>@task.Title</strong><small>Ожидает вашего согласования · @task.Cost.ToString("N0") ₽</small></div>
+									<div style="display: flex; gap: 0.5rem;">
+										<button type="button" class="btn btn-sm btn-success" onclick="approveTask(@task.Id)">✓ Одобрить</button>
+										<button type="button" class="btn btn-sm btn-danger" onclick="rejectTask(@task.Id)">✗ Отклонить</button>
+									</div>
+								</div>
+							}
+						</div>
+					</section>
+				}
+			</div>
+
+			<script>
+			function getCsrfToken() {
+				return document.querySelector('[name="__RequestVerificationToken"]')?.value || '';
+			}
+
+			function approveTask(taskId) {
+				const formData = new FormData();
+				formData.append('taskId', taskId);
+				formData.append('__RequestVerificationToken', getCsrfToken());
+
+				fetch(window.location.href + '?handler=ApproveTask', {
+					method: 'POST',
+					body: formData
+				})
+				.then(response => {
+					if (response.ok) {
+						const taskElement = document.getElementById('task-' + taskId);
+						if (taskElement) {
+							taskElement.innerHTML = '<div class="client-work-info"><strong>Работа одобрена</strong><small>✓ Согласовано</small></div>';
+						}
+						// Показать уведомление
+						showNotification('Работа одобрена', 'success');
+					} else {
+						showNotification('Ошибка при одобрении', 'error');
+					}
+				})
+				.catch(err => showNotification('Ошибка: ' + err, 'error'));
+			}
+
+			function rejectTask(taskId) {
+				const formData = new FormData();
+				formData.append('taskId', taskId);
+				formData.append('__RequestVerificationToken', getCsrfToken());
+
+				fetch(window.location.href + '?handler=RejectTask', {
+					method: 'POST',
+					body: formData
+				})
+				.then(response => {
+					if (response.ok) {
+						const taskElement = document.getElementById('task-' + taskId);
+						if (taskElement) {
+							taskElement.innerHTML = '<div class="client-work-info"><strong>Работа отклонена</strong><small>✗ Не согласовано</small></div>';
+						}
+						// Показать уведомление
+						showNotification('Работа отклонена', 'error');
+					} else {
+						showNotification('Ошибка при отклонении', 'error');
+					}
+				})
+				.catch(err => showNotification('Ошибка: ' + err, 'error'));
+			}
+
+			function showNotification(message, type) {
+				const alertClass = type === 'success' ? 'alert-success' : 'alert-danger';
+				const alertHtml = `<div class="alert ${alertClass} alert-dismissible fade show" role="alert">
+					${message}
+					<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+				</div>`;
+
+				const container = document.querySelector('.client-request-main');
+				if (container) {
+					const alertEl = document.createElement('div');
+					alertEl.innerHTML = alertHtml;
+					container.insertBefore(alertEl.firstElementChild, container.firstChild);
+				}
+			}
+			</script>
 
 		<aside class="client-request-aside">
 			<div class="client-request-total-card">

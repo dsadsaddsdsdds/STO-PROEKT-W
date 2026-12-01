@@ -280,4 +280,51 @@ public class AdminController : Controller
 
         return RedirectToAction(nameof(Index));
     }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ApproveTask(int taskId, int requestId)
+    {
+        var task = await _context.ServiceTasks
+            .Include(t => t.ServiceRequest)
+            .ThenInclude(request => request!.Services)
+            .Include(t => t.ServiceRequest)
+            .ThenInclude(request => request!.Tasks)
+            .FirstOrDefaultAsync(t => t.Id == taskId);
+
+        if (task == null) return NotFound();
+
+        task.IsApprovedByClient = true;
+        RecalculateOrderPrice(task.ServiceRequest!);
+        await _context.SaveChangesAsync();
+        TempData["Success"] = $"Работа '{task.Title}' одобрена.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RejectTask(int taskId, int requestId)
+    {
+        var task = await _context.ServiceTasks
+            .Include(t => t.ServiceRequest)
+            .ThenInclude(request => request!.Services)
+            .Include(t => t.ServiceRequest)
+            .ThenInclude(request => request!.Tasks)
+            .FirstOrDefaultAsync(t => t.Id == taskId);
+
+        if (task == null) return NotFound();
+
+        task.IsApprovedByClient = false;
+        RecalculateOrderPrice(task.ServiceRequest!);
+        await _context.SaveChangesAsync();
+        TempData["Success"] = $"Работа '{task.Title}' отклонена.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    private static void RecalculateOrderPrice(ServiceRequest request)
+    {
+        // Пересчитываем общую стоимость: все услуги + только одобренные работы
+        request.TotalCost = request.Services.Sum(s => s.Price) + 
+                            request.Tasks.Where(t => t.IsApprovedByClient == true).Sum(t => t.Cost);
+    }
 }
