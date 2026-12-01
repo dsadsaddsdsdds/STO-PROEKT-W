@@ -1,60 +1,88 @@
 ﻿@{
-    ViewData["Title"] = "Запчасти";
+    ViewData["Title"] = "Запчасти высокого качества";
 }
 
-<div class="page-container">
-    <div class="page-heading">
-        <h1>Запчасти высокого качества</h1>
-        <p class="text-muted">Работаем с проверенными поставщиками автомобильных запчастей. Гарантия качества, быстрая доставка и приемлемые цены.</p>
-    </div>
+<main class="garage-home">
+	<!-- Hero Section -->
+	<section class="garage-hero" aria-labelledby="partsHeroTitle">
+		<div class="garage-hero-visual" aria-hidden="true">
+			<div class="garage-visual-grid"></div>
+			<div class="garage-visual-glow"></div>
+			<div class="garage-visual-ring garage-visual-ring-one"></div>
+			<div class="garage-visual-ring garage-visual-ring-two"></div>
+			<div class="garage-visual-car"><i class="bi bi-box-seam"></i></div>
+			<div class="garage-visual-floor"></div>
+			<div class="garage-visual-caption">GREEN AUTO <span>•</span> ЗАПЧАСТИ И ДЕТАЛИ</div>
+		</div>
 
-    <div class="content-inner">
-        <div class="row g-4">
-            <!-- Benefit 1 -->
-            <div class="col-sm-6 col-lg-3">
-                <div class="card h-100">
-                    <div class="card-body d-flex flex-column">
-                        <h5 class="card-title">Оригинальные запчасти</h5>
-                        <p class="card-text flex-grow-1 text-muted">Сертифицированные детали от надёжных производителей</p>
-                    </div>
-                </div>
-            </div>
+		<div class="garage-hero-content">
+			<div class="garage-kicker"><span></span> ОРИГИНАЛЬНЫЕ ЗАПЧАСТИ</div>
+			<h1 id="partsHeroTitle">Запчасти<br /><em>высокого качества.</em></h1>
+			<p class="garage-hero-description">Работаем с проверенными поставщиками автомобильных запчастей. Гарантия качества, быстрая доставка и приемлемые цены.</p>
 
-            <!-- Benefit 2 -->
-            <div class="col-sm-6 col-lg-3">
-                <div class="card h-100">
-                    <div class="card-body d-flex flex-column">
-                        <h5 class="card-title">Быстрая доставка</h5>
-                        <p class="card-text flex-grow-1 text-muted">Доставка в кратчайшие сроки по всему городу</p>
-                    </div>
-                </div>
-            </div>
+			<div class="garage-hero-actions">
+				<a href="#" class="btn btn-primary btn-lg garage-primary-action">
+					<i class="bi bi-box-seam"></i> Перейти в магазин запчастей
+				</a>
+			</div>
 
-            <!-- Benefit 3 -->
-            <div class="col-sm-6 col-lg-3">
-                <div class="card h-100">
-                    <div class="card-body d-flex flex-column">
-                        <h5 class="card-title">Конкурентные цены</h5>
-                        <p class="card-text flex-grow-1 text-muted">Лучшие цены на рынке запчастей</p>
-                    </div>
-                </div>
-            </div>
+			<div class="garage-hero-note">
+				<i class="bi bi-shield-check"></i>
+				<span>Гарантия качества • Быстрая доставка • Лучшие цены</span>
+			</div>
+		</div>
 
-            <!-- Benefit 4 -->
-            <div class="col-sm-6 col-lg-3">
-                <div class="card h-100">
-                    <div class="card-body d-flex flex-column">
-                        <h5 class="card-title">Профессиональный подбор</h5>
-                        <p class="card-text flex-grow-1 text-muted">Поможем подобрать нужные детали для вашего автомобиля</p>
-                    </div>
-                </div>
-            </div>
-        </div>
+		<div class="garage-hero-index" aria-hidden="true"><span>02</span><i></i> ЗАПЧАСТИ</div>
+	</section>
 
-        <div class="text-center mt-5">
-            <a href="#" class="btn btn-primary btn-lg" title="Перейти в магазин запчастей">
-                Перейти в магазин запчастей
-            </a>
-        </div>
-    </div>
-</div>
+	<!-- Benefits Section -->
+	<section class="home-section" aria-labelledby="benefitsTitle">
+		<div class="section-heading">
+			<h2 id="benefitsTitle">Почему выбирают нас</h2>
+		</div>
+
+		<div class="service-teasers">
+			<div class="service-teaser">
+				<span class="service-number">01</span>
+				<h3>Оригинальные запчасти</h3>
+				<p>Сертифицированные детали от надёжных производителей</p>
+			</div>
+
+			<div class="service-teaser">
+				<span class="service-number">02</span>
+				<h3>Быстрая доставка</h3>
+				<p>Доставка в кратчайшие сроки по всему городу</p>
+			</div>
+
+			<div class="service-teaser">
+				<span class="service-number">03</span>
+				<h3>Конкурентные цены</h3>
+				<p>Лучшие цены на рынке запчастей</p>
+			</div>
+
+			<div class="service-teaser">
+				<span class="service-number">04</span>
+				<h3>Профессиональный подбор</h3>
+				<p>Поможем подобрать нужные детали для вашего автомобиля</p>
+			</div>
+		</div>
+	</section>
+
+	<!-- Info Strip -->
+	<section class="garage-info-strip" aria-label="Информация о запчастях">
+		<div class="garage-info-item">
+			<span class="garage-info-icon"><i class="bi bi-check-circle"></i></span>
+			<div><strong>Гарантия качества</strong><span>Все запчасти сертифицированы</span></div>
+		</div>
+		<div class="garage-info-divider"></div>
+		<div class="garage-info-item">
+			<span class="garage-info-icon"><i class="bi bi-lightning"></i></span>
+			<div><strong>Быстрая доставка</strong><span>Доставка по городу за 24-48 часов</span></div>
+		</div>
+		<div class="garage-info-divider"></div>
+		<div class="garage-info-item garage-info-promise">
+			<span class="garage-promise-dot"></span>
+			<div><strong>Лучшие цены</strong><span>Скидки и акции постоянно</span></div>
+		</div>
+	</section>
+</main>
