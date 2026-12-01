@@ -55,14 +55,6 @@
 				<p class="client-request-description">@Model.ServiceRequest?.Description</p>
 			</section>
 
-			@if (!string.IsNullOrWhiteSpace(Model.ServiceRequest?.MasterComment))
-			{
-				<section class="client-request-card">
-					<div class="client-request-section-heading"><span class="client-request-section-icon"><i class="bi bi-chat-left-text"></i></span><div><h2>Комментарий мастера</h2><p>Дополнительная информация по заказу</p></div></div>
-					<p class="client-request-description">@Model.ServiceRequest.MasterComment</p>
-				</section>
-			}
-
 			<section class="client-request-card">
 				<div class="client-request-section-heading"><span class="client-request-section-icon"><i class="bi bi-list-check"></i></span><div><h2>Ход работ</h2><p>Статус выбранных услуг и дополнительных работ</p></div></div>
 				<div class="client-work-list">
