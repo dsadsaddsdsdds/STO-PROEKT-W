@@ -84,7 +84,7 @@ builder.Services.AddHttpsRedirection(options =>
 // ==========================================
 
 var app = builder.Build();
-
+Console.WriteLine("=== APPLICATION BUILT ===");
 // ==========================================
 // АВТОМАТИЧЕСКИЕ МИГРАЦИИ
 // ==========================================
@@ -158,4 +158,5 @@ static bool CanWriteToDirectory(string path)
         return false;
     }
 }
+Console.WriteLine("=== APPLICATION STARTING ===");
 app.Run();
