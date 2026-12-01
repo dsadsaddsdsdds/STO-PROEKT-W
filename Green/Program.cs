@@ -1,3 +1,4 @@
+
 using Green.Data;
 using Green.Models;
 using Microsoft.AspNetCore.Identity;
@@ -5,18 +6,49 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
+// ==========================================
+// SQLITE — настройка базы данных
+// ==========================================
 
+// Путь к папке базы данных.
+// На Timeweb можно задать постоянную папку
+// через переменную окружения SQLITE_DATA_DIR.
+var dataDirectory = Environment.GetEnvironmentVariable("SQLITE_DATA_DIR");
+
+if (string.IsNullOrWhiteSpace(dataDirectory))
+{
+    dataDirectory = Path.Combine(
+        builder.Environment.ContentRootPath,
+        "app_data"
+    );
+}
+
+// Создаём папку ДО подключения SQLite
+Directory.CreateDirectory(dataDirectory);
+
+// Полный путь к файлу базы
+var dbPath = Path.Combine(dataDirectory, "GreenGarageDb.db");
+
+// Строка подключения
+var connectionString = $"Data Source={dbPath}";
+
+// Регистрируем EF Core
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlite(connectionString));
 
-builder.Services.AddDefaultIdentity<ApplicationUser>(options => {
+// ==========================================
+// ASP.NET IDENTITY
+// ==========================================
+
+builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
+{
     options.SignIn.RequireConfirmedAccount = false;
+
     options.Password.RequireDigit = true;
     options.Password.RequireNonAlphanumeric = true;
     options.Password.RequireUppercase = true;
     options.Password.RequiredLength = 8;
+
     options.Lockout.AllowedForNewUsers = true;
     options.Lockout.MaxFailedAccessAttempts = 5;
     options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
@@ -30,30 +62,41 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath = "/Account/AccessDenied";
 });
 
+// ==========================================
+// MVC И RAZOR PAGES
+// ==========================================
+
 builder.Services.AddControllersWithViews();
 builder.Services.AddRazorPages();
 
-// Настройка HTTPS порта для устранения предупреждений
-builder.Services.AddHttpsRedirection(options => {
+// HTTPS
+builder.Services.AddHttpsRedirection(options =>
+{
     options.HttpsPort = 7092;
 });
 
+// ==========================================
+// СОЗДАНИЕ ПРИЛОЖЕНИЯ
+// ==========================================
+
 var app = builder.Build();
 
-// Создание папки для БД SQLite, если её нет
-var dataDirectory = Path.Combine(AppContext.BaseDirectory, "app_data");
-Directory.CreateDirectory(dataDirectory);
+// ==========================================
+// АВТОМАТИЧЕСКИЕ МИГРАЦИИ
+// ==========================================
 
-// Автоматическое применение миграций при запуске
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
-    var dbContext = services.GetRequiredService<ApplicationDbContext>();
 
     try
     {
-        // Применяем все ожидающие миграции
+        var dbContext = services.GetRequiredService<ApplicationDbContext>();
+
         await dbContext.Database.MigrateAsync();
+
+        var logger = services.GetRequiredService<ILogger<Program>>();
+        logger.LogInformation("SQLite database initialized: {DatabasePath}", dbPath);
     }
     catch (Exception ex)
     {
@@ -63,12 +106,20 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
-// Автоматический сид данных (Админ + Роли + Услуги)
+// ==========================================
+// ЗАПОЛНЕНИЕ БАЗЫ ДАННЫХ
+// ==========================================
+
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
+
     await DbInitializer.SeedAsync(services, builder.Configuration);
 }
+
+// ==========================================
+// HTTP PIPELINE
+// ==========================================
 
 if (!app.Environment.IsDevelopment())
 {
