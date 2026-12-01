@@ -44,11 +44,6 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   }
 
-  const sidebarBackdrop = document.querySelector('.sidebar-backdrop');
-  if (sidebarBackdrop) {
-    sidebarBackdrop.addEventListener('click', closeSidebar);
-  }
-
   document.addEventListener('keydown', function(event) {
     if (event.key === 'Escape') {
       closeSidebar();
